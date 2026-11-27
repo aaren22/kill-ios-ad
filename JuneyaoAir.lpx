@@ -1,0 +1,54 @@
+#!name=吉祥航空去广告 v1.0
+
+#!desc=吉祥航空 App 去广告：开屏/弹窗/推荐/信用卡广告接口拦截 + 图片列表脚本过滤 + 商城首页弹窗开关关闭；规则与脚本逻辑来源 zirawell/R-Store，已本地化收录。
+
+#!author=aaren22
+
+#!homepage=https://github.com/aaren22/kill-ios-ad
+
+#!icon=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/juneyaoair.png
+
+#!raw-url=https://raw.githubusercontent.com/aaren22/kill-ios-ad/main/JuneyaoAir.lpx
+
+#!date=20261127
+
+#!version=1.0
+
+#############################################
+
+# 规则来源：zirawell/R-Store 的 juneyaoair.snippet（QuanX 格式，2026-10-21），
+# 已转换为 Loon 格式。注意：原规则用了 (?>...) 原子组，JavaScript 正则不支持，
+# 已改写为 (?:...) 非捕获组。
+#
+# 1) /version：更新检查返回空 200，避免 App 因请求失败反复弹窗。
+#    若 App 强制升级无法进入，先停用本条。
+# 2) queryPopUpWinPic（弹窗图）/ getLoadPic（开屏图）/ getRecommendProduct（推荐）
+#    / creditCardAd（信用卡广告）：直接拦截。
+# 3) getPictureList：脚本过滤 POSITION_POP（首页弹窗）、FLOATING（首页悬浮窗）、
+#    POSITION_TRIP_HOT（行程底部）、POSITION_MY_ADD（我的页横幅）。
+# 4) shopping.juneyaoair.com 商城首页：index_pop_wap_enable 置 false，关首页弹窗。
+#
+# 失败模式：开屏广告若为本地缓存/兜底图，首次仍可能出现一次空白页+跳过按钮，
+# 杀掉 App 重进或等缓存过期后消失；MITM 须开启且证书受信任，否则规则不生效。
+
+[Rewrite]
+
+# 更新检查
+^https?:\/\/\w+\.juneyaoair\.com(\/server)?\/version reject-200
+
+# 弹窗/开屏/推荐/信用卡广告接口
+^https?:\/\/\w+\.juneyaoair\.com(\/server)?\/data\/index\/(?:queryPopUpWinPic|getLoadPic|getRecommendProduct|creditCardAd) reject
+
+[MITM]
+
+hostname = hoapp.juneyaoair.com, m.juneyaoair.com, shopping.juneyaoair.com
+
+[Script]
+
+# 图片列表广告过滤（脚本逻辑来源 zirawell，已本地化）
+http-response ^https?:\/\/\w+\.juneyaoair\.com(\/server)?\/data\/index\/getPictureList(?:\?|$)
+script-path=https://raw.githubusercontent.com/aaren22/kill-ios-ad/main/JuneyaoAir_ad_remove.js?v=1.0, requires-body=true, timeout=10, tag=吉祥航空-图片列表过滤-v1.0
+
+# 商城首页弹窗开关（index_pop_wap_enable 置 false）
+http-response ^https?:\/\/shopping\.juneyaoair\.com\/mobile\/shop\/mobile\/app(?:\?|$)
+script-path=https://raw.githubusercontent.com/aaren22/kill-ios-ad/main/JuneyaoAir_ad_remove.js?v=1.0, requires-body=true, timeout=10, tag=吉祥航空-商城弹窗开关-v1.0
